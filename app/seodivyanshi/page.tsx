@@ -3,9 +3,18 @@ import type { Metadata } from 'next';
 const url = 'https://www.gkpgotlatent.in/seodivyanshi';
 const instagram = 'https://www.instagram.com/divyanshiii._09/';
 const photo = 'https://drive.google.com/thumbnail?id=1LDfJaEpwnELXSLxCSs3rnIUX899h0Ko7&sz=w1200';
-const description = 'Questions and answers about Divyanshi Tripathi from Gorakhpur: her GGL team role, content creation and Instagram profile @divyanshiii._09.';
+const description = 'Discover Divyanshi Tripathi from Gorakhpur, a Gorakhpur’s Got Latent (GGL) team member. Find Divyanshi Gorakhpur Instagram profile @divyanshiii._09, photos, public posts and updates.';
 export const metadata: Metadata = {
-  title: 'Divyanshi Tripathi FAQs | Gorakhpur, GGL & Instagram',
+  title: 'Divyanshi Gorakhpur | GGL Team Member & Instagram @divyanshiii._09',
+  keywords: [
+    'Divyanshi Gorakhpur', 'Divyanshi Gorakhpur’s Got Latent', 'Divyanshi Gorakhpur Got Latent',
+    'Divyanshi GGL team', 'Divyanshi GGL team member', 'Divyanshi Gorakhpur Instagram',
+    'Divyanshi Instagram', 'Divyanshi Tripathi', 'Divyanshi Tripathi Gorakhpur',
+    'divyanshiii._09', '@divyanshiii._09', 'Divyanshi Instagram ID', 'Divyanshi photos',
+    'Divyanshi pictures', 'Divyanshi public Instagram posts', 'Divyanshi reels',
+    'Divyanshi GGL', 'Gorakhpur GGL team member', 'दिव्यांशी गोरखपुर',
+    'दिव्यांशी गोरखपुर गॉट लेटेंट', 'दिव्यांशी GGL टीम', 'दिव्यांशी इंस्टाग्राम'
+  ],
   description,
   alternates: { canonical: url },
   robots: { index: true, follow: true },
@@ -23,7 +32,10 @@ const person = {
 const questions = [
   { q: 'Who is Divyanshi Tripathi?', a: 'Divyanshi Tripathi is a content creator from Gorakhpur and a Team Member at Gorakhpur’s Got Latent (GGL). She enjoys creative expression and exploring fresh ideas.' },
   { q: 'Where is Divyanshi Tripathi from?', a: 'Divyanshi Tripathi is from Gorakhpur, Uttar Pradesh.' },
+  { q: 'Who is Divyanshi from Gorakhpur’s Got Latent?', a: 'Divyanshi Tripathi is listed on this profile as a team member of Gorakhpur’s Got Latent (GGL), a talent and entertainment platform in Gorakhpur.' },
+  { q: 'Is Divyanshi part of the GGL team in Gorakhpur?', a: 'Yes. Divyanshi is a team member of Gorakhpur’s Got Latent (GGL).' },
   { q: 'What is Divyanshi’s role at GGL?', a: 'Divyanshi is a Team Member of Gorakhpur’s Got Latent. GGL is a platform that celebrates talent, creativity and entertainment.' },
+  { q: 'How can I find Divyanshi Gorakhpur Instagram?', a: 'Search for @divyanshiii._09 to find Divyanshi’s Instagram profile and available public updates.', link: true },
   { q: 'What is Divyanshi Tripathi’s Instagram ID?', a: 'Her Instagram handle is @divyanshiii._09. Use the profile link below to find her posts and reels.', link: true },
   { q: 'Where can I see Divyanshi’s latest posts and reels?', a: 'Visit @divyanshiii._09 on Instagram to explore her available public posts, reels and latest updates.', link: true },
   { q: 'दिव्यांशी त्रिपाठी कौन हैं और GGL से कैसे जुड़ी हैं?', a: 'दिव्यांशी त्रिपाठी गोरखपुर की कंटेंट क्रिएटर हैं और Gorakhpur’s Got Latent (GGL) की टीम मेंबर हैं। उनका Instagram हैंडल @divyanshiii._09 है।', hindi: true },

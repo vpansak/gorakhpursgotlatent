@@ -6,10 +6,11 @@ export const revalidate = 300;
 export const metadata: Metadata = {
   title: 'Divyanshi Tripathi | GGL Team Member',
   description: 'Meet Divyanshi Tripathi from Gorakhpur, a member of the GGL team.',
+  alternates: { canonical: 'https://www.gkpgotlatent.in/aboutdivyanshi' },
   robots: {
-    index: false,
-    follow: false,
-    googleBot: { index: false, follow: false },
+    index: true,
+    follow: true,
+    googleBot: { index: true, follow: true },
   },
 };
 

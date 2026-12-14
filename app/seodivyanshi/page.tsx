@@ -1,12 +1,11 @@
 import type { Metadata } from 'next';
-import Gallery from '../aboutdivyanshi/Gallery';
 
 const url = 'https://www.gkpgotlatent.in/seodivyanshi';
 const instagram = 'https://www.instagram.com/divyanshiii._09/';
 const photo = 'https://drive.google.com/thumbnail?id=1LDfJaEpwnELXSLxCSs3rnIUX899h0Ko7&sz=w1200';
-const description = 'Meet Divyanshi Tripathi, a content creator from Gorakhpur and Team Member at Gorakhpur’s Got Latent (GGL). Find her Instagram @divyanshiii._09.';
+const description = 'Questions and answers about Divyanshi Tripathi from Gorakhpur: her GGL team role, content creation and Instagram profile @divyanshiii._09.';
 export const metadata: Metadata = {
-  title: 'Divyanshi Tripathi — Gorakhpur Content Creator & GGL Team Member',
+  title: 'Divyanshi Tripathi FAQs | Gorakhpur, GGL & Instagram',
   description,
   alternates: { canonical: url },
   robots: { index: true, follow: true },
@@ -21,30 +20,40 @@ const person = {
   memberOf: { '@type': 'Organization', name: 'Gorakhpur’s Got Latent (GGL)', url: 'https://www.gkpgotlatent.in' },
   sameAs: [instagram],
 };
-export default function DivyanshiProfile() {
-  return <div className="min-h-screen bg-[#05070d] px-4 py-12 text-white sm:px-8">
-    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ '@context': 'https://schema.org', '@type': 'ProfilePage', url, name: 'Divyanshi Tripathi — GGL Team Member from Gorakhpur', mainEntity: person }).replace(/</g, '\\u003c') }} />
-    <div className="mx-auto max-w-4xl">
-      <article className="rounded-[2rem] border border-amber-300/20 bg-gradient-to-br from-[#25130f] via-[#10131d] to-black p-6 sm:p-10">
-        <img src={photo} alt="Divyanshi Tripathi, content creator from Gorakhpur and GGL team member" width={680} height={680} fetchPriority="high" className="mx-auto aspect-square w-full max-w-[340px] rounded-2xl border-2 border-amber-300/50 object-cover object-top" />
-        <header className="mt-7 text-center">
-          <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">Divyanshi Tripathi</h1>
-          <p className="mt-3 text-amber-300">Team Member · Gorakhpur’s Got Latent (GGL)</p>
-          <p className="mt-2 text-slate-400">Content creator from Gorakhpur</p>
-        </header>
-        <section className="mt-8 border-t border-white/10 pt-6">
-          <h2 className="text-xl font-bold text-amber-300">Meet Divyanshi</h2>
-          <p className="mt-3 leading-7 text-slate-300">Divyanshi Tripathi is a passionate content creator from Gorakhpur and a member of the Gorakhpur’s Got Latent team. Her interests include creative expression, exploring fresh ideas and sharing her perspective through content.</p>
-          <p className="mt-4 leading-7 text-slate-300">At GGL, we value the hardworking spirit and enthusiasm she brings to the team. We’re happy to have Divyanshi as part of our journey celebrating talent, creativity and entertainment.</p>
-          <p lang="hi" className="mt-4 leading-7 text-slate-300">दिव्यांशी त्रिपाठी गोरखपुर की कंटेंट क्रिएटर और Gorakhpur’s Got Latent (GGL) की टीम मेंबर हैं। उनका Instagram हैंडल @divyanshiii._09 है।</p>
-        </section>
-        <section className="mt-8">
-          <h2 className="text-xl font-bold text-amber-300">Divyanshi Tripathi on Instagram</h2>
-          <p className="mt-3 leading-7 text-slate-300">Explore Divyanshi’s public posts, reels and creative moments on her Instagram profile.</p>
-          <a href={instagram} target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex rounded-xl border border-pink-400/30 bg-pink-500/10 px-5 py-3 font-semibold text-pink-200 transition hover:bg-pink-500/20">@divyanshiii._09 ↗</a>
-        </section>
-      </article>
-      <Gallery posts={[]} />
+const questions = [
+  { q: 'Who is Divyanshi Tripathi?', a: 'Divyanshi Tripathi is a content creator from Gorakhpur and a Team Member at Gorakhpur’s Got Latent (GGL). She enjoys creative expression and exploring fresh ideas.' },
+  { q: 'Where is Divyanshi Tripathi from?', a: 'Divyanshi Tripathi is from Gorakhpur, Uttar Pradesh.' },
+  { q: 'What is Divyanshi’s role at GGL?', a: 'Divyanshi is a Team Member of Gorakhpur’s Got Latent. GGL is a platform that celebrates talent, creativity and entertainment.' },
+  { q: 'What is Divyanshi Tripathi’s Instagram ID?', a: 'Her Instagram handle is @divyanshiii._09. Use the profile link below to find her posts and reels.', link: true },
+  { q: 'Where can I see Divyanshi’s latest posts and reels?', a: 'Visit @divyanshiii._09 on Instagram to explore her available public posts, reels and latest updates.', link: true },
+  { q: 'दिव्यांशी त्रिपाठी कौन हैं और GGL से कैसे जुड़ी हैं?', a: 'दिव्यांशी त्रिपाठी गोरखपुर की कंटेंट क्रिएटर हैं और Gorakhpur’s Got Latent (GGL) की टीम मेंबर हैं। उनका Instagram हैंडल @divyanshiii._09 है।', hindi: true },
+];
+export default function DivyanshiQuestions() {
+  const schema = { '@context': 'https://schema.org', '@graph': [
+    person,
+    { '@type': 'FAQPage', '@id': url + '#faq', url, name: 'Divyanshi Tripathi — Questions & Answers', about: { '@id': url + '#person' },
+      mainEntity: questions.map(item => ({ '@type': 'Question', name: item.q, acceptedAnswer: { '@type': 'Answer', text: item.a } })) }
+  ] };
+  return <div className="min-h-screen bg-[#08090d] px-5 py-12 text-white sm:px-8 sm:py-16">
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, '\\u003c') }} />
+    <div className="mx-auto max-w-3xl">
+      <header className="border-b border-amber-300/20 pb-8">
+        <p className="text-xs font-semibold uppercase tracking-[.25em] text-amber-300">GGL · Questions & Answers</p>
+        <h1 className="mt-4 text-4xl font-bold tracking-tight sm:text-5xl">About Divyanshi Tripathi</h1>
+        <p className="mt-4 max-w-xl text-base leading-7 text-slate-400">Quick answers about Divyanshi from Gorakhpur, her place in the GGL team and where to find her on Instagram.</p>
+      </header>
+      <div className="mt-2">
+        {questions.map((item, index) => <section key={item.q} lang={item.hindi ? 'hi' : 'en'} className="border-b border-white/10 py-7">
+          <div className="flex gap-4">
+            <span aria-hidden="true" className="pt-1 text-sm font-semibold text-amber-300/60">{String(index + 1).padStart(2, '0')}</span>
+            <div>
+              <h2 className="text-xl font-semibold leading-7 text-amber-100">{item.q}</h2>
+              <p className="mt-3 text-base leading-7 text-slate-300">{item.a}</p>
+              {item.link && <a href={instagram} target="_blank" rel="noopener noreferrer" className="mt-3 inline-block font-medium text-pink-300 underline underline-offset-4 hover:text-pink-200">View @divyanshiii._09 on Instagram ↗</a>}
+            </div>
+          </div>
+        </section>)}
+      </div>
     </div>
   </div>;
 }

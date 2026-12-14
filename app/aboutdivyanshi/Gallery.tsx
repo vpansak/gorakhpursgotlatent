@@ -15,7 +15,13 @@ export default function Gallery({ posts }: { posts: ProfilePost[] }) {
     <div ref={track} tabIndex={0} aria-label="Swipeable Instagram posts" className="mt-5 flex snap-x snap-mandatory gap-4 overflow-x-auto pb-4">
     {ids.map((id, index) => <article key={id} className="w-[min(88vw,400px)] shrink-0 snap-start overflow-hidden rounded-2xl border border-white/10 bg-white">
       <iframe src={'https://www.instagram.com/p/' + id + '/embed/'} title={'Divyanshi Instagram post ' + (index + 1)} loading="lazy" className="h-[540px] w-full border-0" allow="encrypted-media; fullscreen" />
-    </article>)}</div>
+    </article>)}
+      <a href="https://www.instagram.com/divyanshiii._09/" target="_blank" rel="noopener noreferrer" aria-label="View all posts on Divyanshi’s Instagram" className="flex h-[540px] w-[min(88vw,400px)] shrink-0 snap-start flex-col items-center justify-center rounded-2xl border border-amber-300/30 bg-gradient-to-br from-red-950/40 to-black p-8 text-center transition hover:border-amber-300/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300">
+        <span className="text-5xl font-bold text-amber-300">All</span>
+        <span className="mt-4 text-base text-white">View all posts ↗</span>
+        <span className="mt-2 text-sm text-slate-400">@divyanshiii._09</span>
+      </a>
+    </div>
     <p className="text-xs leading-5 text-slate-400">Embedded from Instagram. Some posts may require Instagram sign-in or become unavailable.</p>
   </section>;
 }

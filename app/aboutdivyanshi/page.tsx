@@ -41,11 +41,9 @@ export default async function AboutDivyanshiPage() {
             <p className="mt-3 inline-flex rounded-full border border-amber-300/30 bg-amber-300/10 px-4 py-2 text-sm font-semibold text-amber-200">Team Member</p>
             <p className="mt-4 text-sm tracking-wide text-amber-100/70">Gorakhpur’s Got Latent (GGL)</p>
             <div className="mt-8 border-t border-white/10 pt-6 text-left">
-              <h2 className="text-lg font-bold text-amber-300">About Me</h2>
+              <h2 className="text-lg font-bold text-amber-300">About Divyanshi</h2>
               <p className="mt-3 text-sm leading-7 text-slate-300 sm:text-base">
-                Hello! I’m Divyanshi Tripathi, from Gorakhpur. I’m a hardworking and passionate
-                content creator who enjoys creativity, expressing ideas and being part of the
-                GGL team.
+                Meet Divyanshi Tripathi, a hardworking and passionate content creator from Gorakhpur and a member of the GGL team. She brings creativity, fresh ideas and enthusiasm to the team.
               </p>
             </div>
             <a href={instagramProfile} target="_blank" rel="noopener noreferrer"

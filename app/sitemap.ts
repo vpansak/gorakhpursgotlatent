@@ -6,6 +6,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const routes = [
     '',
     '/seodivyanshi',
+    '/aboutdivyanshi',
     '/aboutggltowr',
     '/gkptilenttower',
     '/linkdin',

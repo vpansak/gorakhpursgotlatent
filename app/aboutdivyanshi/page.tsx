@@ -56,12 +56,21 @@ export default function AboutDivyanshiPage() {
             <a href={instagramProfile} target="_blank" rel="noopener noreferrer"
               className="shrink-0 text-sm font-semibold text-pink-300 underline underline-offset-4">View all posts ↗</a>
           </div>
-          <div className="mt-5 overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03] p-3 sm:p-5">
-            <div className="mx-auto max-w-[520px] overflow-hidden rounded-xl bg-black">
-              <img src="https://www.instagram.com/p/DXQOPpgjxp2/media/?size=l"
-                alt="Divyanshi’s Instagram post" className="aspect-square w-full object-cover" />
-            </div>
-            <p className="mt-4 text-center text-xs text-slate-400">Post shared on Instagram · @divyanshiii._09</p>
+          <div className="mt-5 flex snap-x snap-mandatory gap-4 overflow-x-auto pb-4">
+            <article className="w-[min(82vw,520px)] shrink-0 snap-center overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03] p-3 sm:p-5">
+              <div className="overflow-hidden rounded-xl bg-black">
+                <img src="https://www.instagram.com/p/DXQOPpgjxp2/media/?size=l"
+                  alt="Divyanshi’s riverside Instagram post" className="aspect-square w-full object-cover" />
+              </div>
+              <p className="mt-4 text-center text-xs text-slate-400">Featured post · @divyanshiii._09</p>
+            </article>
+            <a href={instagramProfile} target="_blank" rel="noopener noreferrer"
+              className="flex min-h-[260px] w-[min(72vw,360px)] shrink-0 snap-center flex-col items-center justify-center rounded-2xl border border-pink-400/20 bg-pink-500/[0.07] p-8 text-center">
+              <span className="text-3xl text-pink-300">◎</span>
+              <span className="mt-4 text-lg font-bold text-white">Explore more posts</span>
+              <span className="mt-2 text-sm text-slate-400">Open @divyanshiii._09 on Instagram</span>
+              <span className="mt-5 text-sm font-semibold text-pink-300">View Instagram ↗</span>
+            </a>
           </div>
         </section>
       </div>

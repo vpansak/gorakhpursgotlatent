@@ -22,6 +22,5 @@ export default function Gallery({ posts }: { posts: ProfilePost[] }) {
         <span className="mt-2 text-sm text-slate-400">@divyanshiii._09</span>
       </a>
     </div>
-    <p className="text-xs leading-5 text-slate-400">Embedded from Instagram. Some posts may require Instagram sign-in or become unavailable.</p>
   </section>;
 }

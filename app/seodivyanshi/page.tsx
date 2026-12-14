@@ -54,6 +54,18 @@ export default function DivyanshiQuestions() {
         <h1 className="mt-4 text-4xl font-bold tracking-tight sm:text-5xl">About Divyanshi Tripathi</h1>
         <p className="mt-4 max-w-xl text-base leading-7 text-slate-400">Quick answers about Divyanshi from Gorakhpur, her place in the GGL team and where to find her on Instagram.</p>
       </header>
+      <section aria-label="Divyanshi Gorakhpur profile search information" className="mt-8 rounded-2xl border border-amber-300/20 bg-white/[.03] p-6">
+        <h2 className="text-xl font-semibold text-amber-100">Divyanshi Gorakhpur — GGL Team Profile</h2>
+        <p className="mt-3 text-base leading-7 text-slate-300">
+          This profile is about Divyanshi Tripathi Gorakhpur and her association with Divyanshi Gorakhpur's Got Latent, also known as Divyanshi GGL and Gorakhpur GGL. Divyanshi is a GGL Team Member of Gorakhpur’s Got Latent. People looking for Divyanshi Gorakhpur Instagram, Divyanshi Instagram ID, Divyanshi photos and pictures, or Divyanshi Instagram reels can find her public profile using the Instagram ID @divyanshiii._09.
+        </p>
+        <p lang="hi" className="mt-3 text-base leading-7 text-slate-300">
+          दिव्यांशी गोरखपुर और दिव्यांशी गोरखपुर गॉट लेटेंट (GGL) की टीम मेंबर हैं। दिव्यांशी त्रिपाठी गोरखपुर से जुड़ी जानकारी और उनका Instagram ID @divyanshiii._09 इस प्रोफाइल पर दिया गया है।
+        </p>
+        <p className="mt-3 text-sm leading-6 text-slate-400">
+          Related searches: Divyanshi Gorakhpur · Divyanshi Gorakhpur's Got Latent · Divyanshi GGL Team · Divyanshi GGL Team Member · Divyanshi Gorakhpur Instagram · Divyanshi Tripathi Gorakhpur · Divyanshi GGL · Gorakhpur GGL Team Member · Divyanshi Instagram ID · Divyanshi Photos & Pictures · Divyanshi Instagram Reels · दिव्यांशी गोरखपुर · दिव्यांशी गोरखपुर गॉट लेटेंट
+        </p>
+      </section>
       <div className="mt-2">
         {questions.map((item, index) => <section key={item.q} lang={item.hindi ? 'hi' : 'en'} className="border-b border-white/10 py-7">
           <div className="flex gap-4">

@@ -80,7 +80,6 @@ export default function DivyanshiQuestions() {
             <a href={image.src} aria-label={'View full photo: ' + image.alt} className="block focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300">
               <img src={image.src} alt={image.alt} width={image.width} height={image.height} loading="lazy" decoding="async" className="h-auto w-full" />
             </a>
-            <figcaption className="px-4 py-3 text-sm text-slate-300">{image.caption}</figcaption>
           </figure>)}
         </div>
       </section>

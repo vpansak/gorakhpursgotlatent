@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   },
 };
 
-const profilePhoto = 'https://drive.google.com/thumbnail?id=1LDfJaEpwnELXSLxCSs3rnIUX899h0Ko7&sz=w1200';
+const profilePhoto = '/divyanshi/divyanshi-tripathi-riverside-portrait.jpg';
 const instagramProfile = 'https://www.instagram.com/divyanshiii._09/';
 
 export default async function AboutDivyanshiPage() {
@@ -34,7 +34,7 @@ export default async function AboutDivyanshiPage() {
         <section className="overflow-hidden rounded-[2rem] border border-amber-300/20 bg-gradient-to-br from-[#25130f] via-[#10131d] to-black p-6 shadow-2xl sm:p-10">
           <div className="mx-auto max-w-[340px]">
             <div className="aspect-square overflow-hidden rounded-2xl border-2 border-amber-300/60 bg-white/5 shadow-xl">
-              <img src={profilePhoto} alt="Divyanshi Tripathi" width={680} height={680} fetchPriority="high" className="h-full w-full object-cover object-top" />
+              <img src={profilePhoto} alt="Divyanshi Tripathi sitting in a boat beside the river" width={1080} height={1080} fetchPriority="high" className="h-full w-full object-cover object-top" />
             </div>
           </div>
           <div className="mx-auto mt-7 max-w-2xl text-center">

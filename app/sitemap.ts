@@ -1,4 +1,5 @@
 import { MetadataRoute } from 'next';
+import { photos } from './seodivyanshi/photos';
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const baseUrl = 'https://www.gkpgotlatent.in';
@@ -58,6 +59,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   return routes.map((route) => ({
     url: `${baseUrl}${route}`,
+    ...(route === '/seodivyanshi' ? { images: photos.map(image => baseUrl + image.src) } : {}),
     lastModified: new Date(),
     changeFrequency:
       route === '' || route === '/ep1' || route === '/ep1p1trailer' || route === '/episodes' || route === '/kaudiramkasabsefamousaadmi' || route === '/aboutaloksingh' || route === '/allaboutaloksingh' || route === '/allaboutggl' || route === '/qpqpqpqp' || route === '/allaboutggl123' || route === '/aloksinghalbum' || route === '/aloksinghfacebook' || route === '/aloksinghx' || route === '/gglaloksingh' || route === '/alok-singh-ggl-cofounder' || route === '/alok-singh-ggl-seo' || route.startsWith('/alok-singh-ggl-') || route === '/alok-singh-computerji' || route === '/alok-singh-technical-head' || route === '/alok-singh-web-developer-gorakhpur' || route === '/alok-singh-and-gorakhpurs-got-latent' || route === '/ggl-cofounder-alok-singh' || route === '/computerji-ggl' || route === '/alok-singh-ggl-profile'

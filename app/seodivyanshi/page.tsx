@@ -1,8 +1,9 @@
 import type { Metadata } from 'next';
+import { photos } from './photos';
 
 const url = 'https://www.gkpgotlatent.in/seodivyanshi';
 const instagram = 'https://www.instagram.com/divyanshiii._09/';
-const photo = 'https://drive.google.com/thumbnail?id=1LDfJaEpwnELXSLxCSs3rnIUX899h0Ko7&sz=w1200';
+const photo = 'https://www.gkpgotlatent.in' + photos[0].src;
 const description = 'Discover Divyanshi Tripathi from Gorakhpur, a Gorakhpur’s Got Latent (GGL) team member. Find Divyanshi Gorakhpur Instagram profile @divyanshiii._09, photos, public posts and updates.';
 export const metadata: Metadata = {
   title: 'Divyanshi Gorakhpur | GGL Team Member & Instagram @divyanshiii._09',
@@ -23,7 +24,7 @@ export const metadata: Metadata = {
 };
 const person = {
   '@type': 'Person', '@id': url + '#person', name: 'Divyanshi Tripathi',
-  alternateName: 'दिव्यांशी त्रिपाठी', description, url, image: photo,
+  alternateName: 'दिव्यांशी त्रिपाठी', description, url, image: photos.map(image => 'https://www.gkpgotlatent.in' + image.src),
   homeLocation: { '@type': 'City', name: 'Gorakhpur' },
   jobTitle: 'Team Member',
   memberOf: { '@type': 'Organization', name: 'Gorakhpur’s Got Latent (GGL)', url: 'https://www.gkpgotlatent.in' },
@@ -43,6 +44,11 @@ const questions = [
 export default function DivyanshiQuestions() {
   const schema = { '@context': 'https://schema.org', '@graph': [
     person,
+    { '@type': 'ImageGallery', '@id': url + '#photos', url: url + '#photos', name: 'Divyanshi Tripathi Photo Gallery',
+      about: { '@id': url + '#person' },
+      image: photos.map(image => ({ '@type': 'ImageObject', contentUrl: 'https://www.gkpgotlatent.in' + image.src,
+        name: image.caption, caption: image.alt, width: image.width, height: image.height,
+        about: { '@id': url + '#person' } })) },
     { '@type': 'FAQPage', '@id': url + '#faq', url, name: 'Divyanshi Tripathi — Questions & Answers', about: { '@id': url + '#person' },
       mainEntity: questions.map(item => ({ '@type': 'Question', name: item.q, acceptedAnswer: { '@type': 'Answer', text: item.a } })) }
   ] };
@@ -65,6 +71,18 @@ export default function DivyanshiQuestions() {
         <p className="mt-3 text-sm leading-6 text-slate-400">
           Related searches: Divyanshi Gorakhpur · Divyanshi Gorakhpur's Got Latent · Divyanshi GGL Team · Divyanshi GGL Team Member · Divyanshi Gorakhpur Instagram · Divyanshi Tripathi Gorakhpur · Divyanshi GGL · Gorakhpur GGL Team Member · Divyanshi Instagram ID · Divyanshi Photos & Pictures · Divyanshi Instagram Reels · दिव्यांशी गोरखपुर · दिव्यांशी गोरखपुर गॉट लेटेंट
         </p>
+      </section>
+      <section id="photos" aria-labelledby="photos-heading" className="mt-10">
+        <h2 id="photos-heading" className="text-2xl font-semibold text-amber-100">Divyanshi Tripathi Photos</h2>
+        <p className="mt-3 text-base leading-7 text-slate-300">Explore six portraits of Divyanshi Tripathi, a Gorakhpur’s Got Latent team member.</p>
+        <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2">
+          {photos.map(image => <figure key={image.src} className="overflow-hidden rounded-2xl border border-amber-300/20 bg-white/[.03]">
+            <a href={image.src} aria-label={'View full photo: ' + image.alt} className="block focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300">
+              <img src={image.src} alt={image.alt} width={image.width} height={image.height} loading="lazy" decoding="async" className="h-auto w-full" />
+            </a>
+            <figcaption className="px-4 py-3 text-sm text-slate-300">{image.caption}</figcaption>
+          </figure>)}
+        </div>
       </section>
       <div className="mt-2">
         {questions.map((item, index) => <section key={item.q} lang={item.hindi ? 'hi' : 'en'} className="border-b border-white/10 py-7">

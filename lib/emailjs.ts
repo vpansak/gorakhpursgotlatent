@@ -645,18 +645,33 @@ export async function sendAdminLoginOtpEmail(params: AdminOtpEmailParams): Promi
     <p style="color:#888;font-size:12px;">This verification code expires in 5 minutes.</p>
   </div>`;
 
-  // 1. Try Primitive Email Service first if configured
-  if (process.env.PRIMITIVE_API_KEY) {
-    const primitiveRes = await sendPrimitiveAdminEmail(
-      `🔐 GGL Admin Verification Code: ${otp}`,
-      otpBody,
-      otpHtml
-    );
-    if (primitiveRes.success) {
-      console.log(`📧 Primitive Email: Admin OTP sent successfully to ${toEmail}`);
-      return { success: true };
+  // Prefer AgentMail for administrator verification messages.
+  const agentMailKey = process.env.AGENTMAIL_API_KEY;
+  const agentMailInbox = process.env.AGENTMAIL_INBOX_ID;
+  if (agentMailKey && agentMailInbox) {
+    try {
+      const response = await fetch(
+        `https://api.agentmail.to/v0/inboxes/${encodeURIComponent(agentMailInbox)}/messages/send`,
+        {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${agentMailKey}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            to: toEmail,
+            subject: 'GGL Admin Verification Code',
+            text: otpBody,
+            html: otpHtml,
+          }),
+          signal: AbortSignal.timeout(10000),
+        }
+      );
+      if (response.ok) return { success: true };
+      console.warn('AgentMail admin OTP delivery failed:', response.status);
+    } catch {
+      console.warn('AgentMail admin OTP request failed.');
     }
-    console.warn(`⚠️ Primitive Email for OTP failed: ${primitiveRes.message}. Falling back to EmailJS...`);
   }
 
   // Prefer dedicated OTP EmailJS settings; fall back to the site's general EmailJS

@@ -2,6 +2,7 @@ import { SignJWT, jwtVerify } from 'jose';
 import { cookies } from 'next/headers';
 import bcrypt from 'bcryptjs';
 import { db } from './db';
+import { indianMobile } from './phone';
 
 const JWT_SECRET = new TextEncoder().encode(
   process.env.JWT_SECRET || ''
@@ -12,6 +13,7 @@ export interface UserSession {
   email: string;
   full_name: string;
   role: 'SUPER_ADMIN' | 'ADMIN' | 'STAFF' | 'TICKET_STAFF' | 'USER';
+  emailOtpVerifiedAt?: number;
 }
 
 export async function signToken(payload: UserSession): Promise<string> {
@@ -61,7 +63,11 @@ export async function authenticateUser(email: string, password: string): Promise
   const cleanEmail = (email || '').trim().toLowerCase();
   const cleanPass = (password || '').trim();
 
-  const user = await db.queryOne<any>('SELECT * FROM users WHERE LOWER(email) = ? OR phone = ?', [cleanEmail, cleanEmail]);
+  const phone = /^[+\d\s()-]+$/.test(cleanEmail) ? indianMobile(cleanEmail) : null;
+  const matches = phone
+    ? await db.queryStrict<any>('SELECT * FROM users WHERE phone = ? OR phone = ?', [phone, '+91' + phone])
+    : await db.queryStrict<any>('SELECT * FROM users WHERE LOWER(email) = ?', [cleanEmail]);
+  const user = matches.length === 1 ? matches[0] : null;
   if (!user) return null;
 
   const valid = await bcrypt.compare(cleanPass, user.password_hash);

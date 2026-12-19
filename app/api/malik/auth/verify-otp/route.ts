@@ -26,7 +26,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Set secure server-side session cookie (httpOnly, 7-day maxAge, lax)
-    await setSessionCookie(result.session);
+    await setSessionCookie({ ...result.session, emailOtpVerifiedAt: Date.now() });
 
     return NextResponse.json({
       success: true,

@@ -5,7 +5,7 @@ import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import {
   ShieldCheck, Mail, KeyRound, Loader2, ArrowRight,
-  RefreshCw, AlertCircle, CheckCircle2, Clock, ArrowLeft, Lock, Phone
+  RefreshCw, AlertCircle, CheckCircle2, Clock, ArrowLeft, Lock, Phone, Eye, EyeOff
 } from 'lucide-react';
 import { parseResponse } from '@/lib/client-fetch';
 
@@ -24,6 +24,7 @@ export default function AdminOtpLogin({ onSuccess }: AdminOtpLoginProps) {
   const [email, setEmail] = useState('');
   const [mobile, setMobile] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [otpDigits, setOtpDigits] = useState(['', '', '', '', '', '']);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -284,6 +285,7 @@ export default function AdminOtpLogin({ onSuccess }: AdminOtpLoginProps) {
               type="button"
               onClick={() => {
                 setAuthMode('OTP');
+                setShowPassword(false);
                 setError('');
                 setSuccessMsg('');
               }}
@@ -527,20 +529,31 @@ export default function AdminOtpLogin({ onSuccess }: AdminOtpLoginProps) {
             </div>
 
             <div className="space-y-1.5">
-              <label className="block text-xs font-black uppercase tracking-wider text-slate-300">
+              <label htmlFor="admin-password" className="block text-xs font-black uppercase tracking-wider text-slate-300">
                 PASSWORD
               </label>
               <div className="relative">
                 <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
                 <input
-                  type="password"
+                  id="admin-password"
+                  type={showPassword ? 'text' : 'password'}
                   required
                   placeholder="••••••••••••"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full pl-10 pr-4 py-3 rounded-2xl bg-slate-900/90 border border-slate-700 text-white text-sm placeholder:text-slate-500 focus:border-amber-400 focus:ring-1 focus:ring-amber-400 focus:outline-none transition-all"
+                  className="w-full pl-10 pr-12 py-3 rounded-2xl bg-slate-900/90 border border-slate-700 text-white text-sm placeholder:text-slate-500 focus:border-amber-400 focus:ring-1 focus:ring-amber-400 focus:outline-none transition-all"
                   autoComplete="current-password"
                 />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((visible) => !visible)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  aria-pressed={showPassword}
+                  aria-controls="admin-password"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-lg text-slate-400 hover:text-amber-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-400"
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
               </div>
             </div>
 

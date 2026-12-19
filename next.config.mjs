@@ -24,12 +24,7 @@ const nextConfig = {
         permanent: false,
       },
       {
-        source: '/admin',
-        destination: '/malik',
-        permanent: false,
-      },
-      {
-        source: '/admin/:path*',
+        source: '/admin/:path+',
         destination: '/malik/:path*',
         permanent: false,
       },

@@ -75,6 +75,11 @@ export default async function AdminDashboardPage() {
 
         {/* LOGOUT BUTTON */}
         <div className="flex items-center gap-3 self-end sm:self-auto">
+          {['SUPER_ADMIN', 'ADMIN'].includes(session.role) && (
+            <Link href="/malik/mobile-login" className="rounded-xl border border-amber-400/30 px-4 py-2.5 text-sm font-bold text-amber-200">
+              Mobile Login Settings
+            </Link>
+          )}
           <form action="/api/malik/logout" method="POST">
             <button
               type="submit"

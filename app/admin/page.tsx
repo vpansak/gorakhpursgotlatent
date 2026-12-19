@@ -1,5 +1,7 @@
-import { redirect } from 'next/navigation';
+import { notFound } from 'next/navigation';
 
-export default function AdminPage() {
-  redirect('/malik');
+export const dynamic = 'force-dynamic';
+
+export default function RetiredAdminPage() {
+  notFound();
 }

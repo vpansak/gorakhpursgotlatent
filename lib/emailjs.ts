@@ -674,66 +674,7 @@ export async function sendAdminLoginOtpEmail(params: AdminOtpEmailParams): Promi
     }
   }
 
-  // Prefer dedicated OTP EmailJS settings; fall back to the site's general EmailJS
-  // settings so OTP delivery still works when only the standard provider is configured.
-  const serviceId = process.env.EMAILJS_OTP_SERVICE_ID || process.env.EMAILJS_SERVICE_ID;
-  const templateId = process.env.EMAILJS_OTP_TEMPLATE_ID || process.env.EMAILJS_TEMPLATE_ID;
-  const publicKey = process.env.EMAILJS_OTP_PUBLIC_KEY || process.env.EMAILJS_PUBLIC_KEY;
-  const privateKey = process.env.EMAILJS_OTP_PRIVATE_KEY || process.env.EMAILJS_PRIVATE_KEY;
-
-  if (!serviceId || !templateId || !publicKey || !privateKey) {
-    // If EmailJS credentials are missing but Primitive tried above or emergency fallback
-    console.warn('⚠️ Admin OTP EmailJS credentials missing (OTP-specific and general fallback settings).');
-    return { success: false, message: 'EmailJS OTP credentials not configured' };
-  }
-
-  const templateParams = {
-    to_email: toEmail,
-    email: toEmail,
-    user_email: toEmail,
-    customer_email: toEmail,
-    reply_to: toEmail,
-    to_name: 'Administrator',
-    otp: otp,
-    verification_code: otp,
-    subject: `GORAKHPUR’S GOT LATENT — Admin Verification Code: ${otp}`,
-    title: "GORAKHPUR'S GOT LATENT",
-    heading: 'ADMIN PORTAL',
-    system_name: "GORAKHPUR'S GOT LATENT ADMIN PORTAL",
-    message: otpBody,
-  };
-
-  const payload = {
-    service_id: serviceId,
-    template_id: templateId,
-    user_id: publicKey,
-    accessToken: privateKey,
-    template_params: templateParams,
-  };
-
-  try {
-    const res = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Origin': 'https://gorakhpursgotlatent.vercel.app',
-        'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-      },
-      body: JSON.stringify(payload),
-    });
-
-    if (res.ok) {
-      console.log(`📧 EmailJS: Admin OTP sent successfully to ${toEmail}`);
-      return { success: true };
-    }
-
-    const errText = await res.text();
-    console.warn(`⚠️ Primary EmailJS failed (${res.status}): ${errText}.`);
-    return { success: false, message: errText };
-  } catch (err: any) {
-    console.error('❌ EmailJS OTP exception:', err);
-    return { success: false, message: err.message || 'Network error sending OTP' };
-  }
+  return { success: false, message: 'AgentMail admin OTP delivery unavailable' };
 }
 
 

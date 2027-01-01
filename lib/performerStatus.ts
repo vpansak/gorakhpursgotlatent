@@ -11,6 +11,7 @@ export function ensureStatusTables() {
     await db.queryStrict(`CREATE SCHEMA IF NOT EXISTS ${schema}`);
     await db.queryStrict(`CREATE TABLE IF NOT EXISTS ${schema}.limits (key TEXT PRIMARY KEY, attempts INTEGER NOT NULL, expires_at TIMESTAMPTZ NOT NULL)`);
     await db.queryStrict(`CREATE TABLE IF NOT EXISTS ${schema}.codes (id TEXT PRIMARY KEY, app_id TEXT NOT NULL, contact_hash TEXT NOT NULL, code_hash TEXT NOT NULL, expires_at TIMESTAMPTZ NOT NULL, attempts INTEGER NOT NULL DEFAULT 0, used BOOLEAN NOT NULL DEFAULT FALSE)`);
+    await db.queryStrict(`ALTER TABLE ${schema}.codes ADD COLUMN IF NOT EXISTS scope JSONB`);
   })().catch(error => { ready = undefined; throw error; });
 }
 
@@ -42,12 +43,18 @@ export function normalizeMobile(value: unknown) {
   const digits = value.replace(/\D/g, '');
   return /^\d{10}$/.test(digits) ? digits : /^91\d{10}$/.test(digits) ? digits.slice(2) : /^0\d{10}$/.test(digits) ? digits.slice(1) : '';
 }
-export function normalizeLookup(input: Record<string, unknown>) {
-  const appId = typeof input.appId === 'string' ? input.appId.trim().toUpperCase() : '';
-  const mobile = normalizeMobile(input.mobile);
-  const email = typeof input.email === 'string' ? input.email.trim().toLowerCase() : '';
-  if (!/^GGL-\d{4}-\d{6}$/.test(appId) || !mobile || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return null;
-  return { appId, mobile, email };
+export type Lookup = { type: 'appId' | 'mobile' | 'email'; value: string };
+export function normalizeLookup(input: Record<string, unknown>): Lookup | null {
+  // Accept the new one-field search and an already-open older form during rollout.
+  const type = input.type ?? (input.appId ? 'appId' : input.mobile ? 'mobile' : input.email ? 'email' : null);
+  if (type !== 'appId' && type !== 'mobile' && type !== 'email') return null;
+  const raw = input.identifier ?? input[type];
+  if (typeof raw !== 'string') return null;
+  const value = type === 'appId' ? raw.trim().toUpperCase().replace(/[\u2010-\u2015\u2212]/g, '-') : type === 'mobile' ? normalizeMobile(raw) : raw.trim().toLowerCase();
+  if (type === 'appId' && !/^GGL-\d{4}-\d{6}$/.test(value)) return null;
+  if (type === 'mobile' && !value) return null;
+  if (type === 'email' && (value.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value))) return null;
+  return {type, value};
 }
 
 // CAPTCHA image contains raster pixels only; neither the answer nor a reversible encoding is sent.
@@ -77,14 +84,33 @@ export function contactMatches(row: Record<string, any>, mobile: string) {
 function contactHash(row: Record<string, any>) {
   return digest(`contact:${row.app_id}:${String(row.email).trim().toLowerCase()}:${[row.mobile_number,row.whatsapp_number,row.call_number].map(normalizeMobile).join(':')}`);
 }
-export async function findRegistration(appId: string, email: string, mobile: string) {
-  const [row] = await db.queryStrict(`SELECT app_id,email,mobile_number,whatsapp_number,call_number FROM performer_applications WHERE app_id=? AND LOWER(TRIM(email))=? LIMIT 1`, [appId, email]);
-  return row && contactMatches(row, mobile) ? row : null;
+const contactColumns = 'app_id,email,mobile_number,whatsapp_number,call_number';
+const validEmail = (email: unknown) => typeof email === 'string' && email.trim().length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+export async function findRegistrations(lookup: Lookup) {
+  let rows: Record<string, any>[];
+  if (lookup.type === 'appId') {
+    rows = await db.queryStrict(`SELECT ${contactColumns} FROM performer_applications WHERE app_id=? LIMIT 1`, [lookup.value]);
+  } else if (lookup.type === 'email') {
+    rows = await db.queryStrict(`SELECT ${contactColumns} FROM performer_applications WHERE LOWER(TRIM(email))=? ORDER BY created_at DESC, app_id LIMIT 101`, [lookup.value]);
+  } else {
+    const normalized = (column: string) => `regexp_replace(COALESCE(${column},''), '[^0-9]', '', 'g') IN (?,?,?)`;
+    const variants = [lookup.value, '91'+lookup.value, '0'+lookup.value];
+    rows = await db.queryStrict(`SELECT ${contactColumns} FROM performer_applications WHERE (${['mobile_number','whatsapp_number','call_number'].map(normalized).join(' OR ')}) ORDER BY created_at DESC, app_id LIMIT 101`, [...variants,...variants,...variants]);
+    rows = rows.filter(row => contactMatches(row, lookup.value));
+  }
+  if (!rows.length) return { rows: [], email: '', ambiguous: false };
+  // A shared number may belong to separate registrants. Never disclose or send to multiple addresses.
+  const emails = new Set(rows.map(row => validEmail(row.email) ? row.email.trim().toLowerCase() : ''));
+  if (emails.size !== 1 || emails.has('') || rows.length > 100) return { rows: [], email: '', ambiguous: true };
+  return {rows, email: rows[0].email.trim(), ambiguous: false};
 }
-export async function issueStatusCode(row: Record<string, any>) {
+export async function issueStatusCode(rows: Record<string, any>[]) {
+  const row = rows[0];
   const id = randomBytes(24).toString('hex');
   const code = String(randomInt(100000, 1000000));
-  await db.queryStrict(`INSERT INTO ${schema}.codes (id,app_id,contact_hash,code_hash,expires_at) VALUES (?,?,?,?,NOW()+INTERVAL '10 minutes')`, [id,row.app_id,contactHash(row),digest(`otp:${id}:${code}`)]);
+  // Bind the challenge to the exact registrations matched at search time, with keyed contact fingerprints.
+  const scope = rows.map(matched => ({app_id:matched.app_id,contact_hash:contactHash(matched)}));
+  await db.queryStrict(`INSERT INTO ${schema}.codes (id,app_id,contact_hash,code_hash,expires_at,scope) VALUES (?,?,?,?,NOW()+INTERVAL '10 minutes',?::jsonb)`, [id,row.app_id,contactHash(row),digest(`otp:${id}:${code}`),JSON.stringify(scope)]);
   return { id, code };
 }
 export async function revokeStatusCode(id: string) {
@@ -114,12 +140,18 @@ export async function verifiedStatus(id: unknown, otp: unknown) {
   if (typeof id !== 'string' || !/^[a-f0-9]{48}$/.test(id) || typeof otp !== 'string' || !/^\d{6}$/.test(otp)) return null;
   // Incorrect and successful tries both increment the counter; a correct code is consumed atomically.
   const hash = digest(`otp:${id}:${otp}`);
-  const [code] = await db.queryStrict(`UPDATE ${schema}.codes SET attempts=attempts+1, used=(code_hash=?) WHERE id=? AND used=FALSE AND attempts<5 AND expires_at>NOW() RETURNING app_id,contact_hash,used`, [hash,id]);
+  const [code] = await db.queryStrict(`UPDATE ${schema}.codes SET attempts=attempts+1, used=(code_hash=?) WHERE id=? AND used=FALSE AND attempts<5 AND expires_at>NOW() RETURNING app_id,contact_hash,used,scope`, [hash,id]);
   if (!code?.used) return null;
-  const [row] = await db.queryStrict(`SELECT p.app_id,p.full_name,p.email,p.mobile_number,p.whatsapp_number,p.call_number,p.city,p.state,p.age,p.instagram_url,p.performance_category,p.performance_title,p.performance_description,p.performance_type,p.performer_count,p.performance_duration,p.performance_language,to_jsonb(p)->>'interested_in_talent_trip' AS interested_in_talent_trip,p.status,p.application_status,p.payment_status,p.created_at,d.answers AS detail_answers,d.submitted_at AS details_submitted_at FROM performer_applications p LEFT JOIN performer_details d ON d.app_id=p.app_id WHERE p.app_id=?`,[code.app_id]);
-  if (!row || !equal(code.contact_hash,contactHash(row))) return null;
-  const result = applicantDetails(row);
-  // Only an email-verified holder may obtain a personal form link. Do not create a link for rejected records.
-  const formUrl = !result.detailsSubmitted && !result.status.startsWith('REJECTED') && result.status !== 'REFUNDED' ? `/performer-details/${await createPerformerDetailsToken(result.appId)}` : null;
-  return {...result, formUrl};
+  const scope = Array.isArray(code.scope) ? code.scope : [{app_id:code.app_id,contact_hash:code.contact_hash}];
+  if (!scope.length || scope.length > 100) return null;
+  const fingerprints = new Map<string,string>(scope.map((entry: {app_id:string;contact_hash:string}) => [entry.app_id,entry.contact_hash]));
+  const rows = await db.queryStrict(`SELECT p.app_id,p.full_name,p.email,p.mobile_number,p.whatsapp_number,p.call_number,p.city,p.state,p.age,p.instagram_url,p.performance_category,p.performance_title,p.performance_description,p.performance_type,p.performer_count,p.performance_duration,p.performance_language,to_jsonb(p)->>'interested_in_talent_trip' AS interested_in_talent_trip,p.status,p.application_status,p.payment_status,p.created_at,d.answers AS detail_answers,d.submitted_at AS details_submitted_at FROM performer_applications p LEFT JOIN performer_details d ON d.app_id=p.app_id WHERE p.app_id=ANY(?::text[]) ORDER BY p.created_at DESC, p.app_id`,[[...fingerprints.keys()]]);
+  const matched = rows.filter(row => equal(fingerprints.get(row.app_id) || '', contactHash(row)));
+  if (!matched.length) return null;
+  return await Promise.all(matched.map(async row => {
+    const result = applicantDetails(row);
+    // Only an email-verified holder may obtain a personal form link.
+    const formUrl = !result.detailsSubmitted && !result.status.startsWith('REJECTED') && result.status !== 'REFUNDED' ? `/performer-details/${await createPerformerDetailsToken(result.appId)}` : null;
+    return {...result, formUrl};
+  }));
 }

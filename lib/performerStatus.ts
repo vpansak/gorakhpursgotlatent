@@ -1,6 +1,8 @@
 import { createHmac, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import { Resvg } from '@resvg/resvg-js';
 import { db } from '@/lib/db';
+import { readPerformerDetailsToken } from '@/lib/performerDetails';
+import { performerDetailFields, combinedStageIntroduction } from '@/lib/performerDetailsFields';
 
 const schema = 'ggl_performer_status';
 let ready: Promise<void> | undefined;
@@ -96,4 +98,42 @@ export async function lookupPublicStatus(lookup: Lookup) {
   }
   if (rows.length > 50) return { applications: [], tooMany:true };
   return { applications: rows.map(row=>publicApplicationStatus(row,lookup.type)),tooMany:false };
+}
+
+// The official personal link is already a signed, expiring authorization for one application.
+// Only accept our own detail-link route; never fetch arbitrary URLs.
+export function parsePersonalFormLink(input: unknown) {
+  if (typeof input !== 'string' || input.length > 2048) return null;
+  try {
+    const url=new URL(input.trim());
+    if (url.protocol!=='https:' || !['gkpgotlatent.in','www.gkpgotlatent.in'].includes(url.hostname) || url.port || url.username || url.password) return null;
+    const match=url.pathname.match(/^\/performer-details\/([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)\/?$/);
+    return match?.[1] || null;
+  } catch { return null; }
+}
+export function privateApplicationDetails(row: Record<string, any>) {
+  const value=(v: unknown)=>typeof v==='string'||typeof v==='number'?String(v).trim():'';
+  const fields=[
+    ['Full name',row.full_name],['Registered mobile',row.mobile_number],['Email',row.email],
+    ['WhatsApp number',normalizeMobile(row.whatsapp_number)!==normalizeMobile(row.mobile_number)?row.whatsapp_number:''],['Alternate contact',normalizeMobile(row.call_number)!==normalizeMobile(row.mobile_number)&&normalizeMobile(row.call_number)!==normalizeMobile(row.whatsapp_number)?row.call_number:''],
+    ['Age',row.age],['City / address',row.city],['State',row.state],['Instagram ID',row.instagram_url],
+    ['Performance category',row.performance_category],['Performance title',row.performance_title],['Performance description',row.performance_description],['Performance type',row.performance_type],['Number of performers',row.performer_count],['Performance duration',row.performance_duration],['Language',row.performance_language],['Interested in talent trip',row.interested_in_talent_trip]
+  ].map(([label,v])=>({label:String(label),value:value(v)})).filter(field=>field.value);
+  const answers=row.detail_answers&&typeof row.detail_answers==='object'?row.detail_answers:{};
+  const details=row.details_submitted?performerDetailFields.map(f=>({label:f.key==='reportedPaymentStatus'?'Payment declaration (your answer)':f.label,value:value(f.key==='stageName'?combinedStageIntroduction(answers):answers[f.key])})).filter(f=>f.value):[];
+  const rawPayment=String(row.payment_status||'').toUpperCase();
+  const payment=['PAID','PAYMENT_VERIFIED'].includes(rawPayment)?'Paid':rawPayment==='REFUNDED'?'Refunded':rawPayment==='FREE'?'Free application':'Pending / not verified';
+  return {...publicApplicationStatus(row,'appId'),name:value(row.full_name),createdAt:row.created_at||null,submittedAt:row.details_submitted_at||null,payment,fields,details};
+}
+export async function lookupPrivateProfile(personalLink: unknown, lookup: Lookup) {
+  const token=parsePersonalFormLink(personalLink);
+  if (!token) return null;
+  const appId=await readPerformerDetailsToken(token);
+  if (!appId) return null;
+  const [row]=await db.queryStrict(`SELECT p.app_id,p.full_name,p.email,p.mobile_number,p.whatsapp_number,p.call_number,p.city,p.state,p.age,p.instagram_url,p.performance_category,p.performance_title,p.performance_description,p.performance_type,p.performer_count,p.performance_duration,p.performance_language,to_jsonb(p)->>'interested_in_talent_trip' AS interested_in_talent_trip,p.status,p.application_status,p.payment_status,p.created_at,d.answers AS detail_answers,d.submitted_at AS details_submitted_at,(d.submitted_at IS NOT NULL) AS details_submitted FROM performer_applications p LEFT JOIN performer_details d ON d.app_id=p.app_id WHERE p.app_id=?`,[appId]);
+  if (!row) return null;
+  const matches=lookup.type==='appId'?row.app_id===lookup.value:lookup.type==='email'?String(row.email||'').trim().toLowerCase()===lookup.value:[row.mobile_number,row.whatsapp_number,row.call_number].some(v=>normalizeMobile(v)===lookup.value);
+  if (!matches) return null;
+  const profile=privateApplicationDetails(row);
+  return {...profile,formUrl:!profile.status.startsWith('REJECTED')&&profile.status!=='REFUNDED'?`/performer-details/${token}`:null};
 }

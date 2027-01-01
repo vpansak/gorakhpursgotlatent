@@ -191,6 +191,7 @@ export default function PerformerApplyClient() {
           </a>
         </div>
 
+        <Link href="/cheakstatus" className="block text-center text-sm font-semibold text-amber-300 underline">Check application status</Link>
         <div className="flex justify-center pt-2">
           <Link href="/" className="px-6 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition-colors">
             Return to Homepage
@@ -350,6 +351,7 @@ export default function PerformerApplyClient() {
             </>
           )}
         </button>
+        <Link href="/cheakstatus" className="block text-center text-sm font-semibold text-amber-300 underline underline-offset-4">Already applied? Check your application status</Link>
         <p className="pt-1 text-center text-[10px] leading-relaxed text-slate-400">Applying is free. After shortlisting, the GGL team will decide and communicate the participation amount before payment. The officially declared winner receives a total prize of 2× their verified participation payment for that episode.</p>
     </form>
     </div>

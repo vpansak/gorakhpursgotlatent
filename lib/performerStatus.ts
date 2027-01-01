@@ -95,16 +95,17 @@ export function applicantDetails(row: Record<string, any>) {
   const value = (v: unknown) => typeof v === 'string' || typeof v === 'number' ? String(v).trim() : '';
   const fields = [
     ['Full name', row.full_name], ['Mobile number',row.mobile_number], ['Email',row.email],
+    ['WhatsApp number',normalizeMobile(row.whatsapp_number) !== normalizeMobile(row.mobile_number) ? row.whatsapp_number : ''], ['Alternate contact',normalizeMobile(row.call_number) !== normalizeMobile(row.mobile_number) && normalizeMobile(row.call_number) !== normalizeMobile(row.whatsapp_number) ? row.call_number : ''],
     ['Age',row.age], ['Address / City',row.city], ['State',row.state], ['Instagram ID',row.instagram_url],
     ['Performance category',row.performance_category], ['Performance title',row.performance_title],
     ['Performance description',row.performance_description], ['Performance type',row.performance_type],
-    ['Number of performers',row.performer_count], ['Performance duration',row.performance_duration], ['Language',row.performance_language],
+    ['Number of performers',row.performer_count], ['Performance duration',row.performance_duration], ['Language',row.performance_language], ['Interested in talent trip',row.interested_in_talent_trip],
   ].map(([label,v]) => ({label: String(label), value:value(v)})).filter(f=>f.value);
   const submitted = Boolean(row.details_submitted_at);
   const answers = row.detail_answers && typeof row.detail_answers === 'object' ? row.detail_answers : {};
   const details = submitted ? performerDetailFields.map(f => ({ label:f.key === 'reportedPaymentStatus' ? 'Payment declaration (your answer)' : f.label, value:value(f.key === 'stageName' ? combinedStageIntroduction(answers) : answers[f.key]) })).filter(f=>f.value) : [];
   const raw = String(row.status || row.application_status || 'SUBMITTED').trim().toUpperCase().replace(/_/g,' ');
-  const status = ['SUBMITTED','UNDER REVIEW','CONTACTED','SHORTLISTED','APPROVED','SCHEDULED','COMPLETED','REJECTED','REJECTED REFUND','REFUNDED','PAYMENT PENDING'].includes(raw) ? raw : 'SUBMITTED';
+  const status = ['SUBMITTED','UNDER REVIEW','CONTACTED','SHORTLISTED','APPROVED','CONFIRMED','SELECTED','PAYMENT VERIFIED','PAID','SCHEDULED','COMPLETED','REJECTED','REJECTED REFUND','REFUNDED','PAYMENT PENDING'].includes(raw) ? raw : 'SUBMITTED';
   const rawPayment = String(row.payment_status || '').toUpperCase();
   const payment = ['PAID','PAYMENT_VERIFIED'].includes(rawPayment) ? 'Paid' : rawPayment === 'REFUNDED' ? 'Refunded' : rawPayment === 'FREE' ? 'Free application' : 'Pending / not verified';
   return {appId: String(row.app_id), name:value(row.full_name), createdAt:row.created_at || null, status, payment, detailsSubmitted:submitted, fields, details};
@@ -115,7 +116,7 @@ export async function verifiedStatus(id: unknown, otp: unknown) {
   const hash = digest(`otp:${id}:${otp}`);
   const [code] = await db.queryStrict(`UPDATE ${schema}.codes SET attempts=attempts+1, used=(code_hash=?) WHERE id=? AND used=FALSE AND attempts<5 AND expires_at>NOW() RETURNING app_id,contact_hash,used`, [hash,id]);
   if (!code?.used) return null;
-  const [row] = await db.queryStrict(`SELECT p.app_id,p.full_name,p.email,p.mobile_number,p.whatsapp_number,p.call_number,p.city,p.state,p.age,p.instagram_url,p.performance_category,p.performance_title,p.performance_description,p.performance_type,p.performer_count,p.performance_duration,p.performance_language,p.status,p.application_status,p.payment_status,p.created_at,d.answers AS detail_answers,d.submitted_at AS details_submitted_at FROM performer_applications p LEFT JOIN performer_details d ON d.app_id=p.app_id WHERE p.app_id=?`,[code.app_id]);
+  const [row] = await db.queryStrict(`SELECT p.app_id,p.full_name,p.email,p.mobile_number,p.whatsapp_number,p.call_number,p.city,p.state,p.age,p.instagram_url,p.performance_category,p.performance_title,p.performance_description,p.performance_type,p.performer_count,p.performance_duration,p.performance_language,to_jsonb(p)->>'interested_in_talent_trip' AS interested_in_talent_trip,p.status,p.application_status,p.payment_status,p.created_at,d.answers AS detail_answers,d.submitted_at AS details_submitted_at FROM performer_applications p LEFT JOIN performer_details d ON d.app_id=p.app_id WHERE p.app_id=?`,[code.app_id]);
   if (!row || !equal(code.contact_hash,contactHash(row))) return null;
   const result = applicantDetails(row);
   // Only an email-verified holder may obtain a personal form link. Do not create a link for rejected records.

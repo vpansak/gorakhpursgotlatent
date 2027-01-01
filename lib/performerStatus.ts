@@ -1,4 +1,4 @@
-import { createHmac, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
+import { createHmac, createCipheriv, createDecipheriv, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import { Resvg } from '@resvg/resvg-js';
 import { db } from '@/lib/db';
 import { readPerformerDetailsToken } from '@/lib/performerDetails';
@@ -97,7 +97,39 @@ export async function lookupPublicStatus(lookup: Lookup) {
     rows=await db.queryStrict(`${select} WHERE (${['mobile_number','whatsapp_number','call_number'].map(normalized).join(' OR ')}) ORDER BY p.created_at DESC,p.app_id LIMIT 51`,[...variants,...variants,...variants]);
   }
   if (rows.length > 50) return { applications: [], tooMany:true };
-  return { applications: rows.map(row=>publicApplicationStatus(row,lookup.type)),tooMany:false };
+  return { applications: rows.map(row=>{
+    const application=publicApplicationStatus(row,lookup.type);
+    return {...application,deliveryToken: canSendFormLink(application.status) && /^GGL-\d{4}-\d{6}$/.test(String(row.app_id)) ? createFormDeliveryToken(row.app_id) : null};
+  }),tooMany:false };
+}
+
+function canSendFormLink(status: string) {
+  return !status.startsWith('REJECTED') && status !== 'REFUNDED';
+}
+// This opaque 10-minute token only authorizes an email to the registered address.
+function createFormDeliveryToken(appId: string) {
+  const iv=randomBytes(12);
+  const cipher=createCipheriv('aes-256-gcm',Buffer.from(digest('personal-form-delivery-key'),'hex'),iv);
+  const ciphertext=Buffer.concat([cipher.update(JSON.stringify({appId,expiresAt:Date.now()+600000}),'utf8'),cipher.final()]);
+  return Buffer.concat([iv,cipher.getAuthTag(),ciphertext]).toString('base64url');
+}
+export function readFormDeliveryToken(token: unknown) {
+  if(typeof token!=='string'||!/^[A-Za-z0-9_-]{70,250}$/.test(token)) return null;
+  try {
+    const bytes=Buffer.from(token,'base64url');
+    if(bytes.toString('base64url')!==token) return null;
+    const decipher=createDecipheriv('aes-256-gcm',Buffer.from(digest('personal-form-delivery-key'),'hex'),bytes.subarray(0,12));
+    decipher.setAuthTag(bytes.subarray(12,28));
+    const payload=JSON.parse(Buffer.concat([decipher.update(bytes.subarray(28)),decipher.final()]).toString('utf8'));
+    if(typeof payload.appId!=='string'||!/^GGL-\d{4}-\d{6}$/.test(payload.appId)||!Number.isSafeInteger(payload.expiresAt)||payload.expiresAt<=Date.now()||payload.expiresAt>Date.now()+600000) return null;
+    return payload.appId as string;
+  } catch {return null;}
+}
+export async function getFormDeliveryRecipient(appId: string) {
+  const [row]=await db.queryStrict('SELECT app_id,email,status,application_status FROM performer_applications WHERE app_id=?',[appId]);
+  if(!row || !canSendFormLink(publicApplicationStatus(row,'appId').status)) return null;
+  const email=String(row.email||'').trim();
+  return normalizeLookup({type:'email',identifier:email})?{email}:null;
 }
 
 // The official personal link is already a signed, expiring authorization for one application.

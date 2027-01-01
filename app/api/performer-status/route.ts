@@ -1,8 +1,5 @@
 import { NextResponse } from 'next/server';
-import { createCaptcha, verifyCaptcha, normalizeLookup, lookupPublicStatus, lookupPrivateProfile, ensureStatusTables, takeLimit, cleanupStatusTables, readFormDeliveryToken, getFormDeliveryRecipient } from '@/lib/performerStatus';
-import { createPerformerDetailsToken } from '@/lib/performerDetails';
-import { sendNitrosendEmail } from '@/lib/emailjs';
-import { createHash } from 'node:crypto';
+import { createCaptcha, verifyCaptcha, normalizeLookup, lookupPublicStatus, lookupPrivateProfile, ensureStatusTables, takeLimit, cleanupStatusTables } from '@/lib/performerStatus';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -24,20 +21,11 @@ export async function POST(req: Request) {
     await ensureStatusTables();
     const ip = (req.headers.get('x-vercel-forwarded-for') || req.headers.get('x-real-ip') || 'unknown').split(',')[0].trim().slice(0,100);
     if (!await takeLimit(`ip:${ip}`, 30, 900)) return fail('Too many requests. Please try again in 15 minutes.',429);
-    if (body.action === 'sendFormLink') {
-      const appId=readFormDeliveryToken(body.deliveryToken);
-      if(!appId) return fail('This request has expired. Please search again.',400);
-      const recipient=await getFormDeliveryRecipient(appId);
-      if(!recipient) return fail('Unable to send the form link. Please contact GGL for assistance.',400);
-      if(!await takeLimit(`form-delivery-token:${body.deliveryToken}`,1,600) || !await takeLimit(`form-delivery-app:${appId}`,1,300) || !await takeLimit(`form-delivery-email:${recipient.email.toLowerCase()}`,3,900)) return fail('A form link was recently requested. Please check your inbox or try again in 5 minutes with a new search.',429);
-      const token=await createPerformerDetailsToken(appId);
-      const url=`https://www.gkpgotlatent.in/performer-details/${token}`;
-      const subject='GGL | Your Personal Detailed Form';
-      const message=`Your personal detailed performer form\n\nApplication Number: ${appId}\n\nOpen your personal form: ${url}\n\nPlease keep this link private. If you did not request it, you can ignore this email.`;
-      const html=`<!doctype html><html><body style="margin:0;background:#11131d;font-family:Arial,sans-serif;color:#f4f4f4"><div style="max-width:540px;margin:auto;padding:28px"><h2 style="color:#fbbf24">Gorakhpur's Got Latent</h2><h3>Your personal detailed performer form</h3><p>Application number: ${appId}</p><p>Open your personal form to complete your details or review your submission.</p><p style="margin:28px 0"><a href="${url}" style="display:inline-block;background:#fbbf24;color:#161616;text-decoration:none;font-weight:bold;border-radius:10px;padding:14px 24px">Open Detailed Form</a></p><p style="font-size:13px;color:#cbd5e1">Please keep this link private. If you did not request it, you can ignore this email.</p></div></body></html>`;
-      const result=await sendNitrosendEmail(recipient.email,subject,message,html,createHash('sha256').update(body.deliveryToken).digest('hex'));
-      if(!result.success) return fail('Unable to send right now. Please try again in 5 minutes with a new search, or contact GGL.',503);
-      return json({success:true,message:'Personal form link sent to your registered email. Check your inbox and spam folder.'});
+    if (body.action === 'openPersonalStatus') {
+      if(typeof body.personalLink!=='string'||body.personalLink.length>2048) return fail('Invalid or expired personal link.',400);
+      if(!await takeLimit(`personal-status:${body.personalLink}`,8,900)) return fail('Too many requests. Please try again in 15 minutes.',429);
+      const profile=await lookupPrivateProfile(body.personalLink);
+      return profile?json({success:true,profile}):fail('Invalid or expired personal link. Please request a new link from GGL.',400);
     }
     if (body.action !== 'search' && body.action !== 'details') return fail('Invalid request.',400);
     const lookup = normalizeLookup(body);

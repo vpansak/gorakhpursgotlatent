@@ -10,13 +10,14 @@ export function performerStatusWhatsApp(type:ContactLookup, identifier:string, r
   const mobile=clean(field('Registered mobile') || (type==='mobile'?identifier:''));
   const email=clean(field('Email') || (type==='email'?identifier:''));
   const message=[
-    'Hello GGL Team, I need help with my personal detailed-form link.',
+    'Hello GGL Team, I want my detail form to submit.',
     '',
-    `Application No.: ${appId || '[Enter application number]'}`,
-    `Mobile No.: ${mobile || '[Enter registered mobile number]'}`,
-    `Email: ${email || '[Enter registered email]'}`,
+    ...(appId?[`Application No.: ${appId}`]:[]),
+    ...(mobile?[`Mobile No.: ${mobile}`]:[]),
+    ...(email?[`Email: ${email}`]:[]),
     '',
-    'Please help me access my detailed performer form.'
+    ...(!profile?['Please use my search reference above to locate my registration.']:[]),
+    'Please send me my personal detailed-form link.'
   ].join('\n');
   return `https://wa.me/918423858424?text=${encodeURIComponent(message)}`;
 }

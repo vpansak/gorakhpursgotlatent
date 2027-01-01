@@ -2,10 +2,10 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { CheckCircle2, ClipboardList, Mail, RefreshCw, Search } from 'lucide-react';
+import { CheckCircle2, ClipboardList, MessageCircle, RefreshCw, Search } from 'lucide-react';
 import { performerStatusWhatsApp } from '@/lib/performerStatusContact';
 
-type Application = { appId:string; status:string; detailsSubmitted:boolean; deliveryToken?:string|null };
+type Application = { appId:string; status:string; detailsSubmitted:boolean };
 type Entry = {label:string;value:string};
 type PrivateProfile = Application & {name:string;createdAt:string|null;submittedAt:string|null;payment:string;fields:Entry[];details:Entry[];formUrl:string|null};
 type Captcha = {token:string; image:string};
@@ -26,8 +26,6 @@ export default function PerformerStatusClient(){
   const [captcha,setCaptcha]=useState<Captcha|null>(null);
   const [answer,setAnswer]=useState('');
   const [applications,setApplications]=useState<Application[]>([]);
-  const [delivery,setDelivery]=useState<Record<string,{state:'sending'|'sent'|'error';message:string}>>({});
-  const deliveryBusy=Object.values(delivery).some(item=>item.state==='sending');
   const [showPrivate,setShowPrivate]=useState(false);
   const [personalLink,setPersonalLink]=useState('');
   const [profile,setProfile]=useState<PrivateProfile|null>(null);
@@ -35,6 +33,7 @@ export default function PerformerStatusClient(){
   const [privateBusy,setPrivateBusy]=useState(false);
   const [busy,setBusy]=useState(false);
   const [captchaBusy,setCaptchaBusy]=useState(false);
+  const [openingPersonal,setOpeningPersonal]=useState(false);
   const [error,setError]=useState('');
 
   async function refreshCaptcha(){
@@ -43,7 +42,22 @@ export default function PerformerStatusClient(){
     catch {setError('Unable to load CAPTCHA. Tap refresh to retry.');}
     finally {setCaptchaBusy(false);}
   }
-  useEffect(()=>{void refreshCaptcha();},[]);
+  useEffect(()=>{
+    const token=new URLSearchParams(window.location.hash.slice(1)).get('personal');
+    if(!token){void refreshCaptcha();return;}
+    window.history.replaceState(window.history.state,'',window.location.pathname+window.location.search);
+    if(!/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(token)||token.length>1800){setError('Personal link is invalid. Search to request a new link.');void refreshCaptcha();return;}
+    setOpeningPersonal(true);
+    void (async()=>{
+      try{
+        const data=await responseData(await fetch('/api/performer-status',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify({action:'openPersonalStatus',personalLink:`https://www.gkpgotlatent.in/performer-details/${token}`})}));
+        const p=data.profile as PrivateProfile;
+        setLookupType('appId');setIdentifier(p.appId);setProfile(p);setShowPrivate(true);
+        setApplications([{appId:p.appId,status:p.status,detailsSubmitted:p.detailsSubmitted}]);
+      }catch(e){setError(e instanceof Error?e.message:'Unable to open your personal application.');await refreshCaptcha();}
+      finally{setOpeningPersonal(false);}
+    })();
+  },[]);
   async function search(e:React.FormEvent){
     e.preventDefault();if(!captcha||busy)return;setBusy(true);setError('');
     try {
@@ -51,14 +65,6 @@ export default function PerformerStatusClient(){
       setApplications(data.applications || [data.application]);setCaptcha(null);setAnswer('');
     } catch(e){setError(e instanceof Error ? e.message : 'Unable to search. Please try again.');await refreshCaptcha();}
     finally {setBusy(false);}
-  }
-  async function sendFormLink(token:string){
-    if(delivery[token]?.state==='sending'||delivery[token]?.state==='sent')return;
-    setDelivery(prev=>({...prev,[token]:{state:'sending',message:''}}));
-    try{
-      const data=await responseData(await fetch('/api/performer-status',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify({action:'sendFormLink',deliveryToken:token})}));
-      setDelivery(prev=>({...prev,[token]:{state:'sent',message:data.message}}));
-    }catch(e){setDelivery(prev=>({...prev,[token]:{state:'error',message:e instanceof Error?e.message:'Unable to send email. Please try again.'}}));}
   }
   async function viewDetails(e:React.FormEvent){
     e.preventDefault();if(privateBusy||!personalLink.trim())return;setPrivateBusy(true);setPrivateError('');
@@ -68,12 +74,12 @@ export default function PerformerStatusClient(){
     } catch(e){setPrivateError(e instanceof Error?e.message:'Unable to open details. Please try again.');}
     finally{setPrivateBusy(false);}
   }
-  function reset(){setApplications([]);setDelivery({});setProfile(null);setShowPrivate(false);setPersonalLink('');setPrivateError('');setError('');setIdentifier('');void refreshCaptcha();}
+  function reset(){setApplications([]);setProfile(null);setShowPrivate(false);setPersonalLink('');setPrivateError('');setError('');setIdentifier('');void refreshCaptcha();}
   const contactUrl=performerStatusWhatsApp(lookupType,identifier,applications.map(application=>application.appId),profile);
   return <main className="bg-stage-radial min-h-[75vh] px-4 py-10 sm:py-16">
     <div className="mx-auto max-w-3xl">
       <header className="mb-7 text-center"><div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-amber-400/30 bg-amber-400/10 text-amber-300"><ClipboardList className="h-7 w-7"/></div><h1 className="font-bebas text-4xl tracking-wide text-white sm:text-5xl">CHECK APPLICATION STATUS</h1><p className="mx-auto mt-2 max-w-md text-sm text-slate-400">Gorakhpur's Got Latent · Performer Registration</p></header>
-      {!applications.length?<section className="mx-auto max-w-lg rounded-3xl border border-amber-500/20 bg-[#10131f] p-6 shadow-xl sm:p-8">
+      {openingPersonal?<section className="mx-auto max-w-lg rounded-3xl border border-amber-500/20 bg-[#10131f] p-6 text-center" role="status">Opening your personal application...</section>:!applications.length?<section className="mx-auto max-w-lg rounded-3xl border border-amber-500/20 bg-[#10131f] p-6 shadow-xl sm:p-8">
         <form onSubmit={search} className="space-y-5">
           <p className="text-sm text-slate-300">Enter <strong className="text-white">any one</strong> of your registered details below.</p>
           <fieldset className="space-y-3"><legend className="text-sm font-semibold">Search using</legend><div className="grid grid-cols-3 gap-2 rounded-xl bg-slate-950/70 p-1.5">{([{value:'appId',label:'Application No.'},{value:'mobile',label:'Mobile No.'},{value:'email',label:'Email'}] as const).map(option=><button key={option.value} type="button" disabled={busy} aria-pressed={lookupType===option.value} onClick={()=>{setLookupType(option.value);setIdentifier('');setError('');}} className={`rounded-lg px-2 py-2.5 text-xs font-bold transition sm:text-sm ${lookupType===option.value?'bg-amber-400 text-slate-950':'text-slate-300 hover:bg-white/10'}`}>{option.label}</button>)}</div></fieldset>
@@ -83,18 +89,16 @@ export default function PerformerStatusClient(){
           <button type="submit" className={buttonClass} disabled={busy||!captcha}><Search className="h-5 w-5"/>{busy?'Searching...':'Search Application'}</button>
         </form>
       </section>:<div className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-lg font-bold text-white">{applications.length===1?'Application found':`${applications.length} matching applications`}</h2><button type="button" disabled={privateBusy||deliveryBusy} onClick={reset} className="rounded-lg border border-slate-700 px-4 py-2 text-sm text-amber-300 hover:bg-white/5">New search</button></div>
+        <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-lg font-bold text-white">{applications.length===1?'Application found':`${applications.length} matching applications`}</h2><button type="button" disabled={privateBusy} onClick={reset} className="rounded-lg border border-slate-700 px-4 py-2 text-sm text-amber-300 hover:bg-white/5">New search</button></div>
         {applications.map((application,index)=>{
           const status=application.status.toLowerCase().replace(/\b\w/g,c=>c.toUpperCase());
           const closed=application.status.startsWith('REJECTED')||application.status==='REFUNDED';
-          const token=application.deliveryToken;
-          const mail=token?delivery[token]:undefined;
+          const formRequestUrl=performerStatusWhatsApp(lookupType,identifier,[application.appId],profile?.appId===application.appId?profile:null);
           return <section key={`${application.appId}-${index}`} className="rounded-3xl border border-amber-500/25 bg-[#10131f] p-5 sm:p-7">
             <p className="text-sm font-semibold text-amber-300">Application {application.appId}</p>
             <div className="mt-4 rounded-xl bg-slate-950/60 p-4"><p className="text-xs text-slate-400">Application status</p><p className={`mt-1 text-xl font-bold ${closed?'text-rose-300':'text-amber-300'}`}>{status}</p></div>
             <div className={`mt-4 rounded-2xl border p-4 ${application.detailsSubmitted?'border-emerald-500/25 bg-emerald-500/10':'border-amber-500/30 bg-amber-500/10'}`}>
-              {application.detailsSubmitted?<div className="flex items-center gap-2 font-bold text-emerald-300"><CheckCircle2 className="h-5 w-5"/> Detailed form submitted</div>:closed?<h3 className="font-bold text-slate-300">Detailed form not submitted</h3>:<h3 className="font-bold text-amber-200">Please fill detail form</h3>}
-              {!closed&&(token?<div className="mt-3"><p className="text-sm text-slate-300">Get your personal detailed-form link on your registered email.</p><button type="button" onClick={()=>void sendFormLink(token)} disabled={mail?.state==='sending'||mail?.state==='sent'} className="mt-3 inline-flex items-center gap-2 rounded-xl bg-amber-400 px-4 py-3 text-sm font-bold text-black disabled:opacity-60"><Mail className="h-4 w-4"/>{mail?.state==='sending'?'Sending...':mail?.state==='sent'?'Form link sent':'Send on Gmail / Email'}</button>{mail?.message&&<p role="status" className={`mt-3 text-sm ${mail.state==='sent'?'text-emerald-300':'text-rose-200'}`}>{mail.message}</p>}</div>:<a href={performerStatusWhatsApp(lookupType,identifier,[application.appId])} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex text-sm font-semibold text-amber-300 underline">Contact GGL for form link</a>)}
+              {application.detailsSubmitted?<div className="flex items-center gap-2 font-bold text-emerald-300"><CheckCircle2 className="h-5 w-5"/> Detailed form submitted</div>:closed?<h3 className="font-bold text-slate-300">Detailed form not submitted</h3>:<><h3 className="font-bold text-amber-200">Submit your detail form as soon as possible</h3><a href={formRequestUrl} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-4 py-3 text-sm font-bold text-black hover:bg-emerald-400"><MessageCircle className="h-4 w-4"/>Get Detail Form</a></>}
             </div>
           </section>;
         })}
@@ -103,13 +107,14 @@ export default function PerformerStatusClient(){
             <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-sm font-bold text-amber-300">{profile.appId}</p><h2 className="mt-1 text-2xl font-bold">{profile.name||'Application details'}</h2>{profile.createdAt&&<p className="mt-1 text-sm text-slate-400">Applied: {new Date(profile.createdAt).toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Kolkata'})}</p>}</div><button type="button" onClick={()=>{setProfile(null);setShowPrivate(false);setPrivateError('');}} className="rounded-lg border border-slate-700 px-3 py-2 text-sm text-slate-300">Close details</button></div>
             <div className="rounded-xl bg-slate-950/60 p-4"><p className="text-xs text-slate-400">Payment status</p><p className="mt-1 font-bold">{profile.payment}</p></div>
             <div><h3 className="mb-3 text-lg font-bold">Registration details</h3><FieldList fields={profile.fields}/></div>
-            {profile.detailsSubmitted?<div><h3 className="mb-3 text-lg font-bold">Detailed performer form</h3>{profile.submittedAt&&<p className="mb-3 text-xs text-emerald-300">Submitted: {new Date(profile.submittedAt).toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Kolkata'})}</p>}<FieldList fields={profile.details}/></div>:<div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4"><p className="font-bold text-amber-200">{profile.formUrl?"Please fill detail form":"Detailed form not submitted"}</p>{profile.formUrl&&<Link href={profile.formUrl} prefetch={false} className="mt-3 inline-flex rounded-xl bg-amber-400 px-4 py-2.5 text-sm font-bold text-black">Fill detail form</Link>}</div>}
+            <a href={contactUrl} target="_blank" rel="noopener noreferrer" className="flex w-full items-center justify-center rounded-xl bg-emerald-500 px-5 py-3.5 font-extrabold text-slate-950 hover:bg-emerald-400">Contact GGL on WhatsApp</a>
+            {profile.detailsSubmitted?<div><h3 className="mb-3 text-lg font-bold">Detailed performer form</h3>{profile.submittedAt&&<p className="mb-3 text-xs text-emerald-300">Submitted: {new Date(profile.submittedAt).toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Kolkata'})}</p>}<FieldList fields={profile.details}/></div>:<div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4"><p className="font-bold text-amber-200">{profile.formUrl?"Submit your detail form as soon as possible":"Detailed form not submitted"}</p>{profile.formUrl&&<Link href={profile.formUrl} prefetch={false} className="mt-3 inline-flex rounded-xl bg-amber-400 px-4 py-2.5 text-sm font-bold text-black">Fill detail form</Link>}</div>}
           </div>:<form className="space-y-4" onSubmit={viewDetails}>
-            <h2 className="text-lg font-bold">View full application details</h2><p className="text-sm text-slate-300">Paste your personal detailed-form link from the GGL email. No OTP is required.</p>
+            <h2 className="text-lg font-bold">View full application details</h2><p className="text-sm text-slate-300">Paste your personal detailed-form link shared by GGL. No OTP is required.</p>
             <label htmlFor="personalLink" className="block text-sm font-semibold">Personal form link<input id="personalLink" type="password" autoComplete="off" className={inputClass} placeholder="Paste your personal GGL form link" value={personalLink} onChange={e=>setPersonalLink(e.target.value)} required maxLength={2048}/></label>
             {privateError&&<p role="alert" className="rounded-xl border border-rose-500/20 bg-rose-500/10 p-3 text-sm text-rose-200">{privateError}</p>}
             <button type="submit" disabled={privateBusy||!personalLink.trim()} className={buttonClass}>{privateBusy?'Opening details...':'Show full details'}</button>
-            <p className="text-center text-xs text-slate-400">No personal link? Send it to your registered email above, or <a href={contactUrl} target="_blank" rel="noopener noreferrer" className="text-amber-300 underline">Contact GGL</a> on WhatsApp.</p>
+            <p className="text-center text-xs text-slate-400">No personal link? <a href={contactUrl} target="_blank" rel="noopener noreferrer" className="text-amber-300 underline">Contact GGL</a> on WhatsApp.</p>
           </form>}
         </section>
       </div>}

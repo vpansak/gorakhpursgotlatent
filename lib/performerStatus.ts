@@ -1,4 +1,4 @@
-import { createHmac, createCipheriv, createDecipheriv, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
+import { createHmac, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import { Resvg } from '@resvg/resvg-js';
 import { db } from '@/lib/db';
 import { readPerformerDetailsToken } from '@/lib/performerDetails';
@@ -97,39 +97,7 @@ export async function lookupPublicStatus(lookup: Lookup) {
     rows=await db.queryStrict(`${select} WHERE (${['mobile_number','whatsapp_number','call_number'].map(normalized).join(' OR ')}) ORDER BY p.created_at DESC,p.app_id LIMIT 51`,[...variants,...variants,...variants]);
   }
   if (rows.length > 50) return { applications: [], tooMany:true };
-  return { applications: rows.map(row=>{
-    const application=publicApplicationStatus(row,lookup.type);
-    return {...application,deliveryToken: canSendFormLink(application.status) && /^GGL-\d{4}-\d{6}$/.test(String(row.app_id)) ? createFormDeliveryToken(row.app_id) : null};
-  }),tooMany:false };
-}
-
-function canSendFormLink(status: string) {
-  return !status.startsWith('REJECTED') && status !== 'REFUNDED';
-}
-// This opaque 10-minute token only authorizes an email to the registered address.
-function createFormDeliveryToken(appId: string) {
-  const iv=randomBytes(12);
-  const cipher=createCipheriv('aes-256-gcm',Buffer.from(digest('personal-form-delivery-key'),'hex'),iv);
-  const ciphertext=Buffer.concat([cipher.update(JSON.stringify({appId,expiresAt:Date.now()+600000}),'utf8'),cipher.final()]);
-  return Buffer.concat([iv,cipher.getAuthTag(),ciphertext]).toString('base64url');
-}
-export function readFormDeliveryToken(token: unknown) {
-  if(typeof token!=='string'||!/^[A-Za-z0-9_-]{70,250}$/.test(token)) return null;
-  try {
-    const bytes=Buffer.from(token,'base64url');
-    if(bytes.toString('base64url')!==token) return null;
-    const decipher=createDecipheriv('aes-256-gcm',Buffer.from(digest('personal-form-delivery-key'),'hex'),bytes.subarray(0,12));
-    decipher.setAuthTag(bytes.subarray(12,28));
-    const payload=JSON.parse(Buffer.concat([decipher.update(bytes.subarray(28)),decipher.final()]).toString('utf8'));
-    if(typeof payload.appId!=='string'||!/^GGL-\d{4}-\d{6}$/.test(payload.appId)||!Number.isSafeInteger(payload.expiresAt)||payload.expiresAt<=Date.now()||payload.expiresAt>Date.now()+600000) return null;
-    return payload.appId as string;
-  } catch {return null;}
-}
-export async function getFormDeliveryRecipient(appId: string) {
-  const [row]=await db.queryStrict('SELECT app_id,email,status,application_status FROM performer_applications WHERE app_id=?',[appId]);
-  if(!row || !canSendFormLink(publicApplicationStatus(row,'appId').status)) return null;
-  const email=String(row.email||'').trim();
-  return normalizeLookup({type:'email',identifier:email})?{email}:null;
+  return { applications: rows.map(row=>publicApplicationStatus(row,lookup.type)),tooMany:false };
 }
 
 // The official personal link is already a signed, expiring authorization for one application.
@@ -157,14 +125,14 @@ export function privateApplicationDetails(row: Record<string, any>) {
   const payment=['PAID','PAYMENT_VERIFIED'].includes(rawPayment)?'Paid':rawPayment==='REFUNDED'?'Refunded':rawPayment==='FREE'?'Free application':'Pending / not verified';
   return {...publicApplicationStatus(row,'appId'),name:value(row.full_name),createdAt:row.created_at||null,submittedAt:row.details_submitted_at||null,payment,fields,details};
 }
-export async function lookupPrivateProfile(personalLink: unknown, lookup: Lookup) {
+export async function lookupPrivateProfile(personalLink: unknown, lookup?: Lookup) {
   const token=parsePersonalFormLink(personalLink);
   if (!token) return null;
   const appId=await readPerformerDetailsToken(token);
   if (!appId) return null;
   const [row]=await db.queryStrict(`SELECT p.app_id,p.full_name,p.email,p.mobile_number,p.whatsapp_number,p.call_number,p.city,p.state,p.age,p.instagram_url,p.performance_category,p.performance_title,p.performance_description,p.performance_type,p.performer_count,p.performance_duration,p.performance_language,to_jsonb(p)->>'interested_in_talent_trip' AS interested_in_talent_trip,p.status,p.application_status,p.payment_status,p.created_at,d.answers AS detail_answers,d.submitted_at AS details_submitted_at,(d.submitted_at IS NOT NULL) AS details_submitted FROM performer_applications p LEFT JOIN performer_details d ON d.app_id=p.app_id WHERE p.app_id=?`,[appId]);
   if (!row) return null;
-  const matches=lookup.type==='appId'?row.app_id===lookup.value:lookup.type==='email'?String(row.email||'').trim().toLowerCase()===lookup.value:[row.mobile_number,row.whatsapp_number,row.call_number].some(v=>normalizeMobile(v)===lookup.value);
+  const matches=!lookup||(lookup.type==='appId'?row.app_id===lookup.value:lookup.type==='email'?String(row.email||'').trim().toLowerCase()===lookup.value:[row.mobile_number,row.whatsapp_number,row.call_number].some(v=>normalizeMobile(v)===lookup.value));
   if (!matches) return null;
   const profile=privateApplicationDetails(row);
   return {...profile,formUrl:!profile.status.startsWith('REJECTED')&&profile.status!=='REFUNDED'?`/performer-details/${token}`:null};

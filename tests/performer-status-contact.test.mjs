@@ -10,15 +10,16 @@ const read=(...args)=>{
 };
 test('WhatsApp contact includes the supplied search identifier and only the visible reference',()=>{
   let message=read('mobile','9876543210',['GGL-2026-***035']);
+  assert.match(message,/I want my detail form to submit/);
   assert.match(message,/Application No\.: GGL-2026-\*\*\*035/);
   assert.match(message,/Mobile No\.: 9876543210/);
-  assert.match(message,/Email: \[Enter registered email\]/);
+  assert.doesNotMatch(message,/Email:/);
   message=read('email','performer+test@example.invalid',['GGL-2026-***035']);
   assert.match(message,/Email: performer\+test@example\.invalid/);
-  assert.match(message,/Mobile No\.: \[Enter registered mobile number\]/);
+  assert.doesNotMatch(message,/Mobile No\.:/);
   message=read('appId','GGL-2026-123035',['GGL-2026-123035']);
   assert.match(message,/Application No\.: GGL-2026-123035/);
-  assert.match(message,/Email: \[Enter registered email\]/);
+  assert.doesNotMatch(message,/Email:/);
 });
 test('verified profile fills the correct registered details for that application only',()=>{
   const message=read('mobile','9876543210',['GGL-2026-***035','GGL-2026-***012'],{appId:'GGL-2026-123035',fields:[{label:'Registered mobile',value:'9876543210'},{label:'Email',value:'performer@example.invalid'},{label:'Name',value:'Private name'}]});

@@ -41,6 +41,7 @@ export default function PerformerDetailsForm({ token }: { token: string }) {
         <p className="mt-2 text-sm">GGL team ko aapka detailed form mil gaya hai.</p>
         <button type="button" onClick={() => setSaved(false)} className="mt-4 underline">Apne answers edit karein</button>
       </div>}
+      {loaded && <a href={`/cheakstatus#personal=${encodeURIComponent(token)}`} className="mt-5 inline-flex rounded-xl border border-orange-400/40 px-4 py-3 text-sm font-semibold text-orange-300">View Application / Contact GGL on WhatsApp</a>}
       {loaded && !saved && <form onSubmit={submit} className="mt-7 space-y-6">
         {performerDetailFields.map(field => {
           const required = 'required' in field && field.required;

@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { CheckCircle2, ClipboardList, Mail, RefreshCw, Search } from 'lucide-react';
+import { performerStatusWhatsApp } from '@/lib/performerStatusContact';
 
 type Application = { appId:string; status:string; detailsSubmitted:boolean; deliveryToken?:string|null };
 type Entry = {label:string;value:string};
@@ -68,6 +69,7 @@ export default function PerformerStatusClient(){
     finally{setPrivateBusy(false);}
   }
   function reset(){setApplications([]);setDelivery({});setProfile(null);setShowPrivate(false);setPersonalLink('');setPrivateError('');setError('');setIdentifier('');void refreshCaptcha();}
+  const contactUrl=performerStatusWhatsApp(lookupType,identifier,applications.map(application=>application.appId),profile);
   return <main className="bg-stage-radial min-h-[75vh] px-4 py-10 sm:py-16">
     <div className="mx-auto max-w-3xl">
       <header className="mb-7 text-center"><div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-amber-400/30 bg-amber-400/10 text-amber-300"><ClipboardList className="h-7 w-7"/></div><h1 className="font-bebas text-4xl tracking-wide text-white sm:text-5xl">CHECK APPLICATION STATUS</h1><p className="mx-auto mt-2 max-w-md text-sm text-slate-400">Gorakhpur's Got Latent · Performer Registration</p></header>
@@ -92,7 +94,7 @@ export default function PerformerStatusClient(){
             <div className="mt-4 rounded-xl bg-slate-950/60 p-4"><p className="text-xs text-slate-400">Application status</p><p className={`mt-1 text-xl font-bold ${closed?'text-rose-300':'text-amber-300'}`}>{status}</p></div>
             <div className={`mt-4 rounded-2xl border p-4 ${application.detailsSubmitted?'border-emerald-500/25 bg-emerald-500/10':'border-amber-500/30 bg-amber-500/10'}`}>
               {application.detailsSubmitted?<div className="flex items-center gap-2 font-bold text-emerald-300"><CheckCircle2 className="h-5 w-5"/> Detailed form submitted</div>:closed?<h3 className="font-bold text-slate-300">Detailed form not submitted</h3>:<h3 className="font-bold text-amber-200">Please fill detail form</h3>}
-              {!closed&&(token?<div className="mt-3"><p className="text-sm text-slate-300">Get your personal detailed-form link on your registered email.</p><button type="button" onClick={()=>void sendFormLink(token)} disabled={mail?.state==='sending'||mail?.state==='sent'} className="mt-3 inline-flex items-center gap-2 rounded-xl bg-amber-400 px-4 py-3 text-sm font-bold text-black disabled:opacity-60"><Mail className="h-4 w-4"/>{mail?.state==='sending'?'Sending...':mail?.state==='sent'?'Form link sent':'Send on Gmail / Email'}</button>{mail?.message&&<p role="status" className={`mt-3 text-sm ${mail.state==='sent'?'text-emerald-300':'text-rose-200'}`}>{mail.message}</p>}</div>:<Link href="/contact" className="mt-3 inline-flex text-sm font-semibold text-amber-300 underline">Contact GGL for form link</Link>)}
+              {!closed&&(token?<div className="mt-3"><p className="text-sm text-slate-300">Get your personal detailed-form link on your registered email.</p><button type="button" onClick={()=>void sendFormLink(token)} disabled={mail?.state==='sending'||mail?.state==='sent'} className="mt-3 inline-flex items-center gap-2 rounded-xl bg-amber-400 px-4 py-3 text-sm font-bold text-black disabled:opacity-60"><Mail className="h-4 w-4"/>{mail?.state==='sending'?'Sending...':mail?.state==='sent'?'Form link sent':'Send on Gmail / Email'}</button>{mail?.message&&<p role="status" className={`mt-3 text-sm ${mail.state==='sent'?'text-emerald-300':'text-rose-200'}`}>{mail.message}</p>}</div>:<a href={performerStatusWhatsApp(lookupType,identifier,[application.appId])} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex text-sm font-semibold text-amber-300 underline">Contact GGL for form link</a>)}
             </div>
           </section>;
         })}
@@ -107,11 +109,11 @@ export default function PerformerStatusClient(){
             <label htmlFor="personalLink" className="block text-sm font-semibold">Personal form link<input id="personalLink" type="password" autoComplete="off" className={inputClass} placeholder="Paste your personal GGL form link" value={personalLink} onChange={e=>setPersonalLink(e.target.value)} required maxLength={2048}/></label>
             {privateError&&<p role="alert" className="rounded-xl border border-rose-500/20 bg-rose-500/10 p-3 text-sm text-rose-200">{privateError}</p>}
             <button type="submit" disabled={privateBusy||!personalLink.trim()} className={buttonClass}>{privateBusy?'Opening details...':'Show full details'}</button>
-            <p className="text-center text-xs text-slate-400">No personal link? Use the Send on Gmail / Email button above.</p>
+            <p className="text-center text-xs text-slate-400">No personal link? Send it to your registered email above, or <a href={contactUrl} target="_blank" rel="noopener noreferrer" className="text-amber-300 underline">Contact GGL</a> on WhatsApp.</p>
           </form>}
         </section>
       </div>}
-      <p className="mt-6 text-center text-sm text-slate-400">Need help? <Link href="/contact" className="font-semibold text-amber-300 hover:underline">Contact the GGL team</Link></p>
+      <p className="mt-6 text-center text-sm text-slate-400">Need help? {applications.length?<a href={contactUrl} target="_blank" rel="noopener noreferrer" className="font-semibold text-amber-300 hover:underline">Contact the GGL team</a>:<Link href="/contact" className="font-semibold text-amber-300 hover:underline">Contact the GGL team</Link>}</p>
     </div>
   </main>;
 }

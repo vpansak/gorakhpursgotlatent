@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { createCaptcha, verifyCaptcha, normalizeLookup, lookupPublicStatus, ensureStatusTables, takeLimit, cleanupStatusTables } from '@/lib/performerStatus';
+import { createCaptcha, verifyCaptcha, normalizeLookup, lookupPublicStatus, lookupPrivateProfile, ensureStatusTables, takeLimit, cleanupStatusTables } from '@/lib/performerStatus';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -21,9 +21,14 @@ export async function POST(req: Request) {
     await ensureStatusTables();
     const ip = (req.headers.get('x-vercel-forwarded-for') || req.headers.get('x-real-ip') || 'unknown').split(',')[0].trim().slice(0,100);
     if (!await takeLimit(`ip:${ip}`, 30, 900)) return fail('Too many requests. Please try again in 15 minutes.',429);
-    if (body.action !== 'search') return fail('Invalid request.',400);
+    if (body.action !== 'search' && body.action !== 'details') return fail('Invalid request.',400);
     const lookup = normalizeLookup(body);
     if (!lookup) return fail('Enter any one valid application number, registered mobile number or email.',400);
+    if (body.action === 'details') {
+      if (!await takeLimit(`private:${lookup.type}:${lookup.value}`,8,900)) return fail('Too many requests. Please try again in 15 minutes.',429);
+      const profile = await lookupPrivateProfile(body.personalLink,lookup);
+      return profile ? json({success:true,profile}) : fail('Personal form link is invalid, expired or does not match this search. Please use the link shared with you by GGL.',400);
+    }
     const nonce = verifyCaptcha(body.captchaToken, body.captcha);
     if (!nonce || !await takeLimit(`captcha:${nonce}`,1,600)) return fail('Incorrect or expired CAPTCHA. Please try the new code.',400);
     if (!await takeLimit(`lookup:${lookup.type}:${lookup.value}`,6,900)) return fail('Too many requests. Please try again in 15 minutes.',429);
